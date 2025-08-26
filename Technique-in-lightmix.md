@@ -61,3 +61,14 @@ const Scale = @import("./scale.zig");
 const frequency: f32 = Scale.generate_freq(.{ .code = .a, .octave = 4 });
 try testing.expectApproxEqRel(frequency, 440.0, 0.0001);
 ```
+
+## Calculate `samples_per_beat` from BPM and Sample rate
+
+```zig
+const sample_rate: usize = 44100;
+const bpm: usize = 120;
+
+const samples_per_beat: usize = @intFromFloat(@as(f32, @floatFromInt(60)) / @as(f32, @floatFromInt(bpm)) * @as(f32, @floatFromInt(sample_rate)));
+
+try testing.expectEqual(samples_per_beat, 22050);
+```
