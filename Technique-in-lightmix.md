@@ -1,6 +1,6 @@
-# Technique
+I will write down my technique on this page.
 
-## Create your `Scale`
+# Create your `Scale`
 
 If you want to use [12 equal temperament](https://en.wikipedia.org/wiki/12_equal_temperament), you can use the following code:
 
@@ -62,7 +62,7 @@ const frequency: f32 = Scale.generate_freq(.{ .code = .a, .octave = 4 });
 try testing.expectApproxEqRel(frequency, 440.0, 0.0001);
 ```
 
-## Calculate `samples_per_beat` from BPM and Sample rate
+# Calculate `samples_per_beat` from BPM and Sample rate
 
 ```zig
 const sample_rate: usize = 44100;
