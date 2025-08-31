@@ -179,14 +179,14 @@ initメソッドは、オブジェクト指向プログラミングでの `コ�
 
 ビルドオプションを有効化するには、 `build.zig` 内で以下のようにします。
 
-```
+```diff
 -const lightmix = b.dependency("lightmix", .{});
 +const lightmix = b.dependency("lightmix", .{ .with_debug_features = true });
 ```
 
 ビルドオプションを有効化したら、 `portaudio-2.0` と `sndfile` をインストールし、あなたの `std.Build.Step.Compile` にリンクしてください。
 
-```
+```zig
 //! In build.zig...
 
 const lib = b.addLibrary(.{
