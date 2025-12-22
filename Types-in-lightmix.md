@@ -10,9 +10,8 @@ For instance, I wrote the following contents in Japanese. I'm sorry for English 
 
 - data
 - allocator
-- sample<sub>rate</sub>
+- sample_rate
 - channels
-- bits
 
 ### `data`
 
@@ -65,10 +64,6 @@ PCM音源の波形を保存しているフィールド。型は `[]const f32` �
 ### `channels`
 
 このPCM音源のチャンネル数。
-
-### `bits`
-
-このPCM音源のビット数。
 
 ## メソッド
 
