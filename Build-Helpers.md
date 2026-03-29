@@ -1,0 +1,221 @@
+# Build Helpers
+
+lightmix exposes several build-time helper functions in its `build.zig`. These functions allow you to generate WAV files and play audio as part of the `zig build` workflow, without writing any runtime code.
+
+To use them, import lightmix's `build.zig` in your own `build.zig`:
+
+```zig
+const std = @import("std");
+const l = @import("lightmix");
+
+pub fn build(b: *std.Build) !void {
+    // ...
+}
+```
+
+---
+
+## `addWave`
+
+```zig
+pub fn addWave(
+    b: *std.Build,
+    mod: *std.Build.Module,
+    options: CreateWaveOptions,
+) anyerror!*CompileWave
+```
+
+Creates a build step that calls a user-defined function in `mod` to generate a `Wave`, then writes the result to a WAV file during `zig build`.
+
+Returns a `*CompileWave` whose `.step` field you can wire into the build graph with `installWave` or directly with `b.getInstallStep().dependOn(wave.step)`.
+
+### User function requirements
+
+The module passed as `mod` must export a function with the following signature:
+
+```zig
+pub fn gen(allocator: std.mem.Allocator) !lightmix.Wave(T)
+```
+
+- The function name defaults to `"gen"` and can be changed via `CreateWaveOptions.func_name`.
+- `T` can be `f64`, `f80`, or `f128`.
+- The allocator is provided automatically by the generated build runner—do not use `std.heap.page_allocator` inside this function.
+
+### `CreateWaveOptions`
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `func_name` | `[]const u8` | `"gen"` | Name of the wave-generation function in the module |
+| `path` | `std.Build.InstallDir` | `.{ .custom = "share" }` | Install directory relative to the install prefix |
+| `format` | `FormatOptions` | *(required)* | Output format (currently only `.wav`) |
+
+### `FormatOptions` / `WavOptions`
+
+```zig
+pub const FormatOptions = union(enum) {
+    wav: WavOptions,
+};
+
+pub const WavOptions = struct {
+    name: []const u8 = "result.wav", // Output filename
+    bits: u16,                        // Bit depth (e.g. 16, 24, 32)
+    format_code: z_wav.FormatCode,    // .pcm or .ieee_float
+};
+```
+
+### `CompileWave`
+
+```zig
+pub const CompileWave = struct {
+    step: *std.Build.Step,
+    root_module: *std.Build.Module,
+    name: []const u8,
+    create_wave_options: CreateWaveOptions,
+};
+```
+
+### Example
+
+**`src/main.zig`** — wave generation function:
+
+```zig
+const std = @import("std");
+const lightmix = @import("lightmix");
+const Wave = lightmix.Wave;
+
+pub fn gen(allocator: std.mem.Allocator) !Wave(f64) {
+    var samples: [44100]f64 = undefined;
+    for (0..samples.len) |i| {
+        const t = @as(f64, @floatFromInt(i)) / 44100.0;
+        samples[i] = 0.5 * @sin(440.0 * 2.0 * std.math.pi * t);
+    }
+    return Wave(f64).init(samples[0..], allocator, .{
+        .sample_rate = 44100,
+        .channels = 1,
+    });
+}
+```
+
+**`build.zig`**:
+
+```zig
+const std = @import("std");
+const l = @import("lightmix");
+
+pub fn build(b: *std.Build) !void {
+    const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
+
+    const lightmix = b.dependency("lightmix", .{});
+
+    const mod = b.createModule(.{
+        .root_source_file = b.path("src/main.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "lightmix", .module = lightmix.module("lightmix") },
+        },
+    });
+
+    // Generate result.wav in zig-out/share/ during `zig build`
+    const wave = try l.addWave(b, mod, .{
+        .func_name = "gen", // optional, "gen" is the default
+        .format = .{ .wav = .{
+            .name = "result.wav",   // optional, "result.wav" is the default
+            .bits = 16,
+            .format_code = .pcm,
+        } },
+    });
+    l.installWave(b, wave);
+}
+```
+
+Running `zig build` produces `zig-out/share/result.wav`.
+
+---
+
+## `installWave`
+
+```zig
+pub fn installWave(b: *std.Build, wave: *CompileWave) void
+```
+
+Registers the `CompileWave` step with the default install step so that `zig build` automatically generates the WAV file.
+
+Equivalent to:
+```zig
+b.getInstallStep().dependOn(wave.step);
+```
+
+---
+
+## `addPlay`
+
+```zig
+pub fn addPlay(
+    b: *std.Build,
+    wave: *CompileWave,
+    options: PlayOptions,
+) anyerror!*std.Build.Step.Run
+```
+
+Creates a build step that calls the wave-generation function and then plays the result through the system audio output. Returns a `*std.Build.Step.Run` that can be registered with `installPlay` or wired manually.
+
+### `PlayOptions`
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `exe_name` | `[]const u8` | `"play_wave"` | Name of the generated play executable |
+| `optimize` | `std.builtin.OptimizeMode` | `.Debug` | Optimization mode for the play executable |
+
+### Example
+
+```zig
+const wave = try l.addWave(b, mod, .{
+    .format = .{ .wav = .{ .bits = 16, .format_code = .pcm } },
+});
+const play = try l.addPlay(b, wave, .{});
+l.installPlay(b, play);
+```
+
+Running `zig build` will generate the wave **and** play it through the speakers.
+
+---
+
+## `installPlay`
+
+```zig
+pub fn installPlay(b: *std.Build, play: *std.Build.Step.Run) void
+```
+
+Registers the play step with the default install step so that `zig build` automatically plays the audio.
+
+Equivalent to:
+```zig
+b.getInstallStep().dependOn(&play.step);
+```
+
+---
+
+## Combining `addWave` and `addPlay`
+
+You can use both together to generate a file **and** play it in the same build:
+
+```zig
+const wave = try l.addWave(b, mod, .{
+    .format = .{ .wav = .{ .bits = 16, .format_code = .pcm } },
+});
+l.installWave(b, wave); // writes zig-out/share/result.wav
+
+const play = try l.addPlay(b, wave, .{});
+l.installPlay(b, play); // also plays through speakers
+```
+
+---
+
+## See also
+
+- [[Wave-API]] — Runtime wave creation and manipulation
+- [[Composer-API]] — Sequencing multiple waves
+- [build-time-generation example](https://github.com/haruki7049/lightmix/tree/main/examples/06-advanced/build-time-generation)
+- [build-time-play example](https://github.com/haruki7049/lightmix/tree/main/examples/06-advanced/build-time-play)
