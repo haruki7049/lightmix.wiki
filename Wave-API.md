@@ -340,7 +340,6 @@ defer padded.deinit();
 ```zig
 pub fn play(
     self: Self,
-    allocator: std.mem.Allocator,
 ) anyerror!void
 ```
 
@@ -351,8 +350,7 @@ Uses `zaudio` (included as a lightmix dependency) internally.
 **Example**
 
 ```zig
-const allocator = std.heap.page_allocator;
-try wave.play(allocator);
+try wave.play();
 ```
 
 > **Note**: For build-time playback, see [[Build-Helpers]].
