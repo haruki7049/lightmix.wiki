@@ -12,10 +12,10 @@
 
 | Page | Description |
 |------|-------------|
-| [[Installation]] | How to add lightmix to your Zig project |
-| [[Wave-API]] | `Wave(T)` type — creating, mixing, filtering, reading, writing, and playing audio |
-| [[Composer-API]] | `Composer(T)` type — sequencing and overlaying multiple waveforms |
-| [[Build-Helpers]] | Build-time helpers: `addWave`, `installWave`, `addPlay`, `installPlay` |
+| \[[Installation]\] | How to add lightmix to your Zig project |
+| \[[Wave-API]\] | `Wave(T)` type — creating, mixing, filtering, reading, writing, and playing audio |
+| \[[Composer-API]\] | `Composer(T)` type — sequencing and overlaying multiple waveforms |
+| \[[Build-Helpers]\] | Build-time helpers: `addWave`, `installWave`, `addPlay`, `installPlay` |
 
 ## Quick Start
 
@@ -54,11 +54,11 @@ pub fn main() !void {
 }
 ```
 
-See [[Installation]] to add lightmix as a dependency, then browse the [examples directory](https://github.com/haruki7049/lightmix/tree/main/examples) for more.
+See \[[Installation]\] to add lightmix as a dependency, then browse the [examples directory](https://github.com/haruki7049/lightmix/tree/main/examples) for more.
 
 ## Version
 
-**lightmix 0.20.4** — requires Zig **0.15.2** or later.
+**lightmix 0.23.0** — requires Zig **0.15.2** or later.
 
 This project follows Ziglang's minor version.
 

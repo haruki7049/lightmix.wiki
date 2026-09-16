@@ -13,7 +13,7 @@ pub fn build(b: *std.Build) !void {
 }
 ```
 
----
+______________________________________________________________________
 
 ## `addWave`
 
@@ -34,12 +34,12 @@ Returns a `*CompileWave` whose `.step` field you can wire into the build graph w
 The module passed as `mod` must export a function with the following signature:
 
 ```zig
-pub fn gen(allocator: std.mem.Allocator) !lightmix.Wave(T)
+pub fn gen(init: std.process.Init) !lightmix.Wave(T)
 ```
 
 - The function name defaults to `"gen"` and can be changed via `CreateWaveOptions.func_name`.
 - `T` can be `f64`, `f80`, or `f128`.
-- The allocator is provided automatically by the generated build runner—do not use `std.heap.page_allocator` inside this function.
+- The `init` argument (`std.process.Init`) is provided automatically by the generated build runner—use `init.arena.allocator()` to obtain an arena allocator.
 
 ### `CreateWaveOptions`
 
@@ -47,7 +47,10 @@ pub fn gen(allocator: std.mem.Allocator) !lightmix.Wave(T)
 |-------|------|---------|-------------|
 | `func_name` | `[]const u8` | `"gen"` | Name of the wave-generation function in the module |
 | `path` | `std.Build.InstallDir` | `.{ .custom = "share" }` | Install directory relative to the install prefix |
+| `optimize` | `std.builtin.OptimizeMode` | `.ReleaseFast` | Optimization mode for the wave generator executable |
 | `format` | `FormatOptions` | *(required)* | Output format (currently only `.wav`) |
+
+> **Note**: `addWave` caches and reuses the generated wave generator executable if the module, function name, and optimization mode match across multiple calls.
 
 ### `FormatOptions` / `WavOptions`
 
@@ -83,7 +86,8 @@ const std = @import("std");
 const lightmix = @import("lightmix");
 const Wave = lightmix.Wave;
 
-pub fn gen(allocator: std.mem.Allocator) !Wave(f64) {
+pub fn gen(init: std.process.Init) !Wave(f64) {
+    const allocator = init.arena.allocator();
     var samples: [44100]f64 = undefined;
     for (0..samples.len) |i| {
         const t = @as(f64, @floatFromInt(i)) / 44100.0;
@@ -132,7 +136,7 @@ pub fn build(b: *std.Build) !void {
 
 Running `zig build` produces `zig-out/share/result.wav`.
 
----
+______________________________________________________________________
 
 ## `installWave`
 
@@ -143,11 +147,12 @@ pub fn installWave(b: *std.Build, wave: *CompileWave) void
 Registers the `CompileWave` step with the default install step so that `zig build` automatically generates the WAV file.
 
 Equivalent to:
+
 ```zig
 b.getInstallStep().dependOn(wave.step);
 ```
 
----
+______________________________________________________________________
 
 ## `addPlay`
 
@@ -180,7 +185,7 @@ l.installPlay(b, play);
 
 Running `zig build` will generate the wave **and** play it through the speakers.
 
----
+______________________________________________________________________
 
 ## `installPlay`
 
@@ -191,11 +196,12 @@ pub fn installPlay(b: *std.Build, play: *std.Build.Step.Run) void
 Registers the play step with the default install step so that `zig build` automatically plays the audio.
 
 Equivalent to:
+
 ```zig
 b.getInstallStep().dependOn(&play.step);
 ```
 
----
+______________________________________________________________________
 
 ## Combining `addWave` and `addPlay`
 
@@ -211,11 +217,11 @@ const play = try l.addPlay(b, wave, .{});
 l.installPlay(b, play); // also plays through speakers
 ```
 
----
+______________________________________________________________________
 
 ## See also
 
-- [[Wave-API]] — Runtime wave creation and manipulation
-- [[Composer-API]] — Sequencing multiple waves
+- \[[Wave-API]\] — Runtime wave creation and manipulation
+- \[[Composer-API]\] — Sequencing multiple waves
 - [build-time-generation example](https://github.com/haruki7049/lightmix/tree/main/examples/06-advanced/build-time-generation)
 - [build-time-play example](https://github.com/haruki7049/lightmix/tree/main/examples/06-advanced/build-time-play)
