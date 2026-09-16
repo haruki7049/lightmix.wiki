@@ -172,8 +172,9 @@ Both waves must have identical `sample_rate`, `channels`, and sample count—oth
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `mixer` | `fn(T, T) T` | `default_mixing_expression` | Function applied to each sample pair |
+| `normalize` | `bool` | `false` | Normalizes overall sample amplitude after mixing to prevent clipping |
 
-The default mixer adds the two samples: `left + right`.
+The default mixer adds the two samples: `left + right`. `lightmix` also provides built-in mixing expressions such as `saturating_mixing_expression` for saturating sample addition.
 
 **Example — default (additive) mix**
 

@@ -173,8 +173,10 @@ Mixes all waves in the composer into a single `Wave(T)` and returns it.
 The algorithm:
 
 1. Calculates the total length needed (furthest `start_point + wave.samples.len`).
+1. Validates sample index channel alignment for `start_point`.
+1. Automatically handles channel conversion (upmixing mono to stereo, or downmixing stereo to mono) when waves with different channel counts are added to the composer.
 1. Pads each wave with leading silence to match its `start_point` and trailing silence to reach the total length.
-1. Mixes all padded waves sample-by-sample using the provided `mixer` function.
+1. Mixes all padded waves sample-by-sample using the provided `mixer` function (supporting optional `normalize` and `saturating_mixing_expression`).
 
 The returned `Wave` must be freed by the caller with `deinit`.
 

@@ -50,7 +50,7 @@ pub fn gen(init: std.process.Init) !lightmix.Wave(T)
 | `optimize` | `std.builtin.OptimizeMode` | `.ReleaseFast` | Optimization mode for the wave generator executable |
 | `format` | `FormatOptions` | *(required)* | Output format (currently only `.wav`) |
 
-> **Note**: `addWave` caches and reuses the generated wave generator executable if the module, function name, and optimization mode match across multiple calls.
+> **Note**: `addWave` automatically handles cross-compilation target resolution to ensure the generator executable runs on the host build machine. Generator executables are cached per build instance when the module, function name, and optimization mode match across multiple calls.
 
 ### `FormatOptions` / `WavOptions`
 
