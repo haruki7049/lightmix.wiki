@@ -4,7 +4,7 @@ This page explains how to add lightmix as a dependency to your Zig project.
 
 ## Requirements
 
-- Zig **0.15.2** or later
+- Zig **0.16.0** or later
 
 ## 1. Fetch the dependency
 

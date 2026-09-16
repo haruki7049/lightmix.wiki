@@ -58,7 +58,7 @@ See \[[Installation]\] to add lightmix as a dependency, then browse the [example
 
 ## Version
 
-**lightmix 0.23.0** — requires Zig **0.15.2** or later.
+**lightmix 0.23.0** — requires Zig **0.16.0** or later.
 
 This project follows Ziglang's minor version.
 
