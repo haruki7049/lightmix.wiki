@@ -33,7 +33,7 @@ pub const WaveInfo = struct {
 
 `start_point` is measured in samples. For example, at 44100 Hz, `start_point = 44100` places the wave at the 1-second mark.
 
----
+______________________________________________________________________
 
 ## Creating a Composer
 
@@ -66,7 +66,7 @@ var composer = Composer(f64).init(allocator, .{
 defer composer.deinit();
 ```
 
----
+______________________________________________________________________
 
 ### `init_with`
 
@@ -95,7 +95,7 @@ const composer = try Composer(f64).init_with(info, allocator, .{
 defer composer.deinit();
 ```
 
----
+______________________________________________________________________
 
 ## Freeing a Composer
 
@@ -107,7 +107,7 @@ pub fn deinit(self: Self) void
 
 Frees the memory allocated for the internal `info` slice. This does **not** free the individual `Wave` instances inside each `WaveInfo`—those must be freed separately.
 
----
+______________________________________________________________________
 
 ## Adding waves
 
@@ -132,7 +132,7 @@ try composer.append(.{ .wave = wave_a, .start_point = 0 });
 try composer.append(.{ .wave = wave_b, .start_point = 44100 });
 ```
 
----
+______________________________________________________________________
 
 ### `appendSlice`
 
@@ -155,7 +155,7 @@ const extra: []const Composer(f64).WaveInfo = &.{
 try composer.appendSlice(extra);
 ```
 
----
+______________________________________________________________________
 
 ## Finalizing the composition
 
@@ -171,13 +171,14 @@ pub fn finalize(
 Mixes all waves in the composer into a single `Wave(T)` and returns it.
 
 The algorithm:
+
 1. Calculates the total length needed (furthest `start_point + wave.samples.len`).
-2. Pads each wave with leading silence to match its `start_point` and trailing silence to reach the total length.
-3. Mixes all padded waves sample-by-sample using the provided `mixer` function.
+1. Pads each wave with leading silence to match its `start_point` and trailing silence to reach the total length.
+1. Mixes all padded waves sample-by-sample using the provided `mixer` function.
 
 The returned `Wave` must be freed by the caller with `deinit`.
 
-`options` is the same `mixOptions` used by `Wave.mix`. See [[Wave-API]] for details.
+`options` is the same `mixOptions` used by `Wave.mix`. See \[[Wave-API]\] for details.
 
 **Example — basic sequence**
 
@@ -206,7 +207,7 @@ const chord = try composer.finalize(.{});
 defer chord.deinit();
 ```
 
----
+______________________________________________________________________
 
 ## Full example
 
@@ -260,9 +261,9 @@ pub fn main() !void {
 }
 ```
 
----
+______________________________________________________________________
 
 ## See also
 
-- [[Wave-API]] — Creating and manipulating individual waveforms
-- [[Build-Helpers]] — Generating WAV files at build time
+- \[[Wave-API]\] — Creating and manipulating individual waveforms
+- \[[Build-Helpers]\] — Generating WAV files at build time

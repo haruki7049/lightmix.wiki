@@ -22,7 +22,7 @@ const MyWave = Wave(f64);
 | `sample_rate` | `u32` | Samples per second (e.g., `44100`) |
 | `channels` | `u16` | Number of audio channels (`1` = mono, `2` = stereo) |
 
----
+______________________________________________________________________
 
 ## Creating a Wave
 
@@ -64,7 +64,7 @@ const wave = try Wave(f64).init(samples[0..], allocator, .{
 defer wave.deinit();
 ```
 
----
+______________________________________________________________________
 
 ## Freeing a Wave
 
@@ -76,7 +76,7 @@ pub fn deinit(self: Self) void
 
 Frees the memory allocated for `samples`. Call this when the `Wave` is no longer needed to avoid memory leaks.
 
----
+______________________________________________________________________
 
 ## Reading a Wave from a file
 
@@ -100,7 +100,7 @@ const wave = try Wave(f64).read(.wav, allocator, &reader);
 defer wave.deinit();
 ```
 
----
+______________________________________________________________________
 
 ## Writing a Wave to a file
 
@@ -149,7 +149,7 @@ try wave.write(.wav, &writer.interface, .{
 try writer.interface.flush();
 ```
 
----
+______________________________________________________________________
 
 ## Mixing two Waves
 
@@ -195,7 +195,7 @@ const mixed = try wave_a.mix(wave_b, .{
 defer mixed.deinit();
 ```
 
----
+______________________________________________________________________
 
 ## Applying filters
 
@@ -259,7 +259,7 @@ Like `filter`, but passes extra arguments to the filter function. The filter fun
 fn my_filter(comptime T: type, wave: Wave(T), args: ArgsType) anyerror!Wave(T)
 ```
 
----
+______________________________________________________________________
 
 ## Separating a Wave
 
@@ -307,7 +307,7 @@ defer parts.initial.deinit();
 defer parts.terminal.deinit();
 ```
 
----
+______________________________________________________________________
 
 ## Padding a Wave
 
@@ -331,7 +331,7 @@ const padded = try wave.fill_zero_to_end(22050, 44100);
 defer padded.deinit();
 ```
 
----
+______________________________________________________________________
 
 ## Playing a Wave
 
@@ -353,11 +353,11 @@ Uses `zaudio` (included as a lightmix dependency) internally.
 try wave.play();
 ```
 
-> **Note**: For build-time playback, see [[Build-Helpers]].
+> **Note**: For build-time playback, see \[[Build-Helpers]\].
 
----
+______________________________________________________________________
 
 ## See also
 
-- [[Composer-API]] — Sequence multiple `Wave` instances in time
-- [[Build-Helpers]] — Generate WAV files during `zig build`
+- \[[Composer-API]\] — Sequence multiple `Wave` instances in time
+- \[[Build-Helpers]\] — Generate WAV files during `zig build`
