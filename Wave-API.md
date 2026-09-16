@@ -160,12 +160,12 @@ pub fn mix(
     self: Self,
     other: Self,
     options: mixOptions,
-) std.mem.Allocator.Error!Self
+) (MixErrors || std.mem.Allocator.Error)!Self
 ```
 
 Combines two waves sample-by-sample using a mixer function, returning a **new** `Wave`.
 
-Both waves must have identical `sample_rate`, `channels`, and sample count—otherwise the program panics.
+Both waves must have identical `sample_rate`, `channels`, and sample count—otherwise `error.MismatchedWaveProperties` is returned.
 
 **`mixOptions`**
 
@@ -198,6 +198,50 @@ defer mixed.deinit();
 
 ______________________________________________________________________
 
+## Channel Conversion Helpers
+
+### `to_mono`
+
+```zig
+pub fn to_mono(self: Self) std.mem.Allocator.Error!Self
+```
+
+Converts the wave to mono (1 channel). Multi-channel audio frames are averaged into a single channel.
+
+### `to_stereo`
+
+```zig
+pub fn to_stereo(self: Self, pan: f32) std.mem.Allocator.Error!Self
+```
+
+Converts a mono wave to stereo (2 channels) with specified pan position (`-1.0` for hard left, `0.0` for center, `1.0` for hard right).
+
+### `to_channels`
+
+```zig
+pub fn to_channels(
+    self: Self,
+    target_channels: u16,
+    options: ChannelConvertOptions,
+) std.mem.Allocator.Error!Self
+```
+
+Converts wave sample data to a target channel count (upmixing or downmixing).
+
+**Example**
+
+```zig
+// Convert to mono
+const mono_wave = try wave.to_mono();
+defer mono_wave.deinit();
+
+// Convert to stereo with panning (e.g., pan 50% right)
+const stereo_wave = try wave.to_stereo(0.5);
+defer stereo_wave.deinit();
+```
+
+______________________________________________________________________
+
 ## Applying filters
 
 ### `filter`
@@ -209,7 +253,7 @@ pub fn filter(
 ) anyerror!void
 ```
 
-Applies a filter function **in-place**. The original `samples` are freed and replaced by the filtered output.
+Applies a filter function **in-place**. If `filter_fn` succeeds, the original `samples` are freed (`deinit()`) and replaced by the filtered output. If `filter_fn` returns an error, the original wave instance is left unmodified and caller retains memory ownership.
 
 The filter function must have the signature:
 
@@ -254,7 +298,7 @@ pub fn filter_with(
 ) anyerror!void
 ```
 
-Like `filter`, but passes extra arguments to the filter function. The filter function must have the signature:
+Like `filter`, but passes extra arguments to the filter function. If `filter_fn` returns an error, memory ownership of the original wave is preserved without freeing `self`. The filter function must have the signature:
 
 ```zig
 fn my_filter(comptime T: type, wave: Wave(T), args: ArgsType) anyerror!Wave(T)

@@ -11,7 +11,7 @@ This page explains how to add lightmix as a dependency to your Zig project.
 Run `zig fetch` to download lightmix and record its hash automatically:
 
 ```sh
-zig fetch --save https://github.com/haruki7049/lightmix/archive/refs/tags/0.24.0.tar.gz
+zig fetch --save https://github.com/haruki7049/lightmix/archive/refs/tags/0.25.1.tar.gz
 ```
 
 This updates your `build.zig.zon` with a `.lightmix` entry similar to:
@@ -22,7 +22,7 @@ This updates your `build.zig.zon` with a `.lightmix` entry similar to:
     .version = "0.1.0",
     .dependencies = .{
         .lightmix = .{
-            .url = "https://github.com/haruki7049/lightmix/archive/refs/tags/0.24.0.tar.gz",
+            .url = "https://github.com/haruki7049/lightmix/archive/refs/tags/0.25.1.tar.gz",
             .hash = "<hash recorded by zig fetch>",
         },
     },

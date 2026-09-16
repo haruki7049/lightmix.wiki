@@ -63,8 +63,22 @@ pub const WavOptions = struct {
     name: []const u8 = "result.wav", // Output filename
     bits: u16,                        // Bit depth (e.g. 16, 24, 32)
     format_code: z_wav.FormatCode,    // .pcm or .ieee_float
+    use_fact: bool = false,           // Include fact chunk in WAV header
+    use_peak: bool = false,           // Include PEAK chunk in WAV header
+    peak_timestamp: u32 = 0,          // Timestamp (Unix epoch seconds) for PEAK chunk
 };
 ```
+
+**`WavOptions` Fields**
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `name` | `[]const u8` | `"result.wav"` | Output WAV filename |
+| `bits` | `u16` | *(required)* | Bit depth (e.g., `16`, `24`, `32`) |
+| `format_code` | `z_wav.FormatCode` | *(required)* | Audio format code (`.pcm` or `.ieee_float`) |
+| `use_fact` | `bool` | `false` | Include a `fact` chunk in the WAV header |
+| `use_peak` | `bool` | `false` | Include a `PEAK` chunk in the WAV header |
+| `peak_timestamp` | `u32` | `0` | Timestamp written into the `PEAK` chunk when `use_peak` is true |
 
 ### `CompileWave`
 
