@@ -43,10 +43,17 @@ ______________________________________________________________________
 pub fn init(
     allocator: std.mem.Allocator,
     options: InitOptions,
-) Self
+) InitErrors!Self
 ```
 
 Creates an empty `Composer` with no waves. Use `append` or `appendSlice` to add waves afterwards.
+
+**`InitErrors`**
+
+| Error | Cause |
+|-------|-------|
+| `InvalidChannelCount` | `options.channels` is zero |
+| `InvalidSampleRate` | `options.sample_rate` is zero |
 
 **`InitOptions`**
 
@@ -59,7 +66,7 @@ Creates an empty `Composer` with no waves. Use `append` or `appendSlice` to add 
 
 ```zig
 const allocator = std.heap.page_allocator;
-var composer = Composer(f64).init(allocator, .{
+var composer = try Composer(f64).init(allocator, .{
     .sample_rate = 44100,
     .channels = 1,
 });
@@ -125,7 +132,7 @@ Adds a single `WaveInfo` to the composer. Modifies the composer in-place by real
 **Example**
 
 ```zig
-var composer = Composer(f64).init(allocator, .{ .sample_rate = 44100, .channels = 1 });
+var composer = try Composer(f64).init(allocator, .{ .sample_rate = 44100, .channels = 1 });
 defer composer.deinit();
 
 try composer.append(.{ .wave = wave_a, .start_point = 0 });
@@ -185,7 +192,7 @@ The returned `Wave` must be freed by the caller with `deinit`.
 **Example — basic sequence**
 
 ```zig
-var composer = Composer(f64).init(allocator, .{ .sample_rate = 44100, .channels = 1 });
+var composer = try Composer(f64).init(allocator, .{ .sample_rate = 44100, .channels = 1 });
 defer composer.deinit();
 
 try composer.append(.{ .wave = note_c, .start_point = 0 });
@@ -241,7 +248,7 @@ pub fn main() !void {
     const note_g = try gen.sineWave(392.00, allocator); // G4
     defer note_g.deinit();
 
-    var composer = Composer(f64).init(allocator, .{ .sample_rate = 44100, .channels = 1 });
+    var composer = try Composer(f64).init(allocator, .{ .sample_rate = 44100, .channels = 1 });
     defer composer.deinit();
 
     // Sequence: C → E → G

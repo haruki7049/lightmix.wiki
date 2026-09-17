@@ -33,10 +33,18 @@ pub fn init(
     samples: []const T,
     allocator: std.mem.Allocator,
     options: InitOptions,
-) std.mem.Allocator.Error!Self
+) (MixErrors || std.mem.Allocator.Error)!Self
 ```
 
 Creates a `Wave` from an existing sample slice. The samples are **deep-copied** into memory owned by `allocator`, so the original slice can be freed or reused after the call.
+
+**Errors**
+
+| Error | Cause |
+|-------|-------|
+| `InvalidChannelCount` | `options.channels` is zero |
+| `InvalidSampleRate` | `options.sample_rate` is zero |
+| `OutOfMemory` | Failed to allocate sample buffer |
 
 **`InitOptions`**
 
@@ -203,7 +211,7 @@ ______________________________________________________________________
 ### `to_mono`
 
 ```zig
-pub fn to_mono(self: Self) std.mem.Allocator.Error!Self
+pub fn to_mono(self: Self) (MixErrors || std.mem.Allocator.Error)!Self
 ```
 
 Converts the wave to mono (1 channel). Multi-channel audio frames are averaged into a single channel.
@@ -211,7 +219,7 @@ Converts the wave to mono (1 channel). Multi-channel audio frames are averaged i
 ### `to_stereo`
 
 ```zig
-pub fn to_stereo(self: Self, pan: f32) std.mem.Allocator.Error!Self
+pub fn to_stereo(self: Self, pan: f32) (MixErrors || std.mem.Allocator.Error)!Self
 ```
 
 Converts a mono wave to stereo (2 channels) with specified pan position (`-1.0` for hard left, `0.0` for center, `1.0` for hard right).
@@ -223,10 +231,10 @@ pub fn to_channels(
     self: Self,
     target_channels: u16,
     options: ChannelConvertOptions,
-) std.mem.Allocator.Error!Self
+) (MixErrors || std.mem.Allocator.Error)!Self
 ```
 
-Converts wave sample data to a target channel count (upmixing or downmixing).
+Converts wave sample data to a target channel count (upmixing or downmixing). Returns `error.InvalidChannelCount` if `target_channels` or `self.channels` is zero.
 
 **Example**
 
