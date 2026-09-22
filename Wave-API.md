@@ -44,6 +44,7 @@ Creates a `Wave` from an existing sample slice. The samples are **deep-copied** 
 |-------|-------|
 | `InvalidChannelCount` | `options.channels` is zero |
 | `InvalidSampleRate` | `options.sample_rate` is zero |
+| `UnalignedChannelOffset` | `samples.len` is not a multiple of `options.channels` |
 | `OutOfMemory` | Failed to allocate sample buffer |
 
 **`InitOptions`**
@@ -396,7 +397,7 @@ pub fn play(
 ) anyerror!void
 ```
 
-Plays the wave through the system audio output. Blocks until playback is complete.
+Plays the wave through the system audio output. Blocks until playback is complete. If the wave has zero samples, `play` returns immediately without initializing the audio engine.
 
 Uses `zaudio` (included as a lightmix dependency) internally.
 
