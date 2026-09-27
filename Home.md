@@ -7,16 +7,16 @@
 - **Build-time audio generation**: Audio files (WAV) are treated as build artifacts. Running `zig build` produces WAV files just as it would a binary executable.
 - **Standard toolchain integration**: No specialized IDEs or runtimes—just the Zig build system and your preferred editor.
 - **Type-safe, generic API**: `Wave(T)` and `Composer(T)` use Zig's type system for compile-time sample-type checking.
-- **Advanced mixing & channel routing**: Auto-upmix/downmix between mono and stereo, custom saturation, and wave normalization options.
+- **Advanced mixing & channel routing**: Auto-upmix/downmix between mono and stereo, custom channel routing with gain matrices, and optional saturating mixing.
 
 ## Pages
 
 | Page | Description |
 |------|-------------|
 | \[[Installation]\] | How to add lightmix to your Zig project |
-| \[[Wave-API]\] | `Wave(T)` type — creating, mixing, filtering, reading, writing, and playing audio |
+| \[[Wave-API]\] | `Wave(T)` type — creating, mixing, channel conversion, reading, writing, and playing audio |
 | \[[Composer-API]\] | `Composer(T)` type — sequencing and overlaying multiple waveforms |
-| \[[Build-Helpers]\] | Build-time helpers: `addWave`, `installWave`, `addPlay`, `installPlay` |
+| \[[Build-Helpers]\] | Build-time helpers: `addWave`, `installWave`, `addPlay`, `installPlay`, `currentTimestamp` |
 
 ## Quick Start
 
@@ -59,7 +59,7 @@ See \[[Installation]\] to add lightmix as a dependency, then browse the [example
 
 ## Version
 
-**lightmix 0.25.5** — requires Zig **0.16.0** or later.
+**lightmix 0.26.0** — requires Zig **0.16.0** or later.
 
 This project follows Ziglang's minor version.
 

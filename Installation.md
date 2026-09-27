@@ -11,7 +11,7 @@ This page explains how to add lightmix as a dependency to your Zig project.
 Run `zig fetch` to download lightmix and record its hash automatically:
 
 ```sh
-zig fetch --save https://github.com/haruki7049/lightmix/archive/refs/tags/0.25.5.tar.gz
+zig fetch --save https://github.com/haruki7049/lightmix/archive/refs/tags/0.26.0.tar.gz
 ```
 
 This updates your `build.zig.zon` with a `.lightmix` entry similar to:
@@ -22,7 +22,7 @@ This updates your `build.zig.zon` with a `.lightmix` entry similar to:
     .version = "0.1.0",
     .dependencies = .{
         .lightmix = .{
-            .url = "https://github.com/haruki7049/lightmix/archive/refs/tags/0.25.5.tar.gz",
+            .url = "https://github.com/haruki7049/lightmix/archive/refs/tags/0.26.0.tar.gz",
             .hash = "<hash recorded by zig fetch>",
         },
     },
@@ -72,11 +72,17 @@ const Wave = lightmix.Wave;
 const Composer = lightmix.Composer;
 ```
 
-## macOS note
+## Playback backends
 
-On macOS, `miniaudio` (used by `play()`) requires the Xcode SDK. lightmix handles this automatically, but you need the `SDKROOT` environment variable set, or `xcrun` available on `PATH`.
+`Wave(T).play()` uses a Pure Zig backend selected for the target at compile time. No C library is linked and no platform SDK is required:
 
-When using a Nix shell with `pkgs.apple-sdk`, `SDKROOT` is set automatically.
+| Platform | Backend |
+|----------|---------|
+| Linux | PulseAudio (also reaches PipeWire), falling back to ALSA |
+| macOS | CoreAudio (AudioToolbox is loaded at runtime with `dlopen`, so no macOS SDK is needed) |
+| Windows | WinMM |
+
+On other targets, `play()` returns `error.UnsupportedPlatform`.
 
 ## Next steps
 

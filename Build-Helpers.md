@@ -38,7 +38,7 @@ pub fn gen(init: std.process.Init) !lightmix.Wave(T)
 ```
 
 - The function name defaults to `"gen"` and can be changed via `CreateWaveOptions.func_name`.
-- `T` can be `f64`, `f80`, or `f128`.
+- `T` can be `f32`, `f64`, `f80`, or `f128`.
 - The `init` argument (`std.process.Init`) is provided automatically by the generated build runner—use `init.arena.allocator()` to obtain an arena allocator.
 
 ### `CreateWaveOptions`
@@ -88,8 +88,11 @@ pub const CompileWave = struct {
     root_module: *std.Build.Module,
     name: []const u8,
     create_wave_options: CreateWaveOptions,
+    output_file: std.Build.LazyPath, // The generated WAV file
 };
 ```
+
+`output_file` lets other build steps consume the generated WAV file directly (e.g., `b.addInstallFile(wave.output_file, "custom.wav")`).
 
 ### Example
 
@@ -168,6 +171,32 @@ b.getInstallStep().dependOn(wave.step);
 
 ______________________________________________________________________
 
+## `currentTimestamp`
+
+```zig
+pub fn currentTimestamp(b: *std.Build) u32
+```
+
+Returns a timestamp in seconds since the Unix epoch, suitable for `WavOptions.peak_timestamp`.
+
+- If the `SOURCE_DATE_EPOCH` environment variable holds a valid unsigned integer, that value is returned so builds stay reproducible. Otherwise the current wall-clock time is used.
+- Values outside the `u32` range are saturated instead of trapping.
+
+> **Note**: a wall-clock value changes on every `zig build`, so the generated wave is not cached across invocations. Leave `peak_timestamp` at its default (`0`) for a reproducible output.
+
+```zig
+const wave = try l.addWave(b, mod, .{
+    .format = .{ .wav = .{
+        .bits = 16,
+        .format_code = .pcm,
+        .use_peak = true,
+        .peak_timestamp = l.currentTimestamp(b),
+    } },
+});
+```
+
+______________________________________________________________________
+
 ## `addPlay`
 
 ```zig
@@ -178,7 +207,7 @@ pub fn addPlay(
 ) anyerror!*std.Build.Step.Run
 ```
 
-Creates a build step that calls the wave-generation function and then plays the result through the system audio output. Returns a `*std.Build.Step.Run` that can be registered with `installPlay` or wired manually.
+Creates a build step that calls the wave-generation function and then plays the result through the system audio output with `Wave(T).play()` (see \[[Wave-API]\] for the playback backends). Returns a `*std.Build.Step.Run` that can be registered with `installPlay` or wired manually.
 
 ### `PlayOptions`
 

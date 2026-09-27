@@ -4,7 +4,7 @@
 
 ## Type parameter
 
-`T` is the sample data type. Must match the `T` used by the `Wave` instances you want to compose. Supported values are `f64`, `f80`, and `f128`.
+`T` is the sample data type. Must match the `T` used by the `Wave` instances you want to compose. Supported values are `f32`, `f64`, `f80`, and `f128`.
 
 ```zig
 const Composer = lightmix.Composer;
@@ -17,8 +17,9 @@ const MyComposer = Composer(f64);
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `info` | `[]const WaveInfo` | Owned slice of waves and their start times |
-| `allocator` | `std.mem.Allocator` | Allocator that owns `info` |
+| `items` | `[]WaveInfo` | Waves and their start times, like `std.ArrayList.items` |
+| `capacity` | `usize` | Number of `WaveInfo` slots allocated for `items` (do not modify) |
+| `allocator` | `std.mem.Allocator` | Allocator that owns `items` |
 | `sample_rate` | `u32` | Samples per second (e.g., `44100`) |
 | `channels` | `u16` | Number of audio channels (`1` = mono, `2` = stereo) |
 
@@ -31,7 +32,11 @@ pub const WaveInfo = struct {
 };
 ```
 
-`start_point` is measured in samples. For example, at 44100 Hz, `start_point = 44100` places the wave at the 1-second mark.
+`start_point` is measured in samples. For example, at 44100 Hz, `start_point = 44100` places the wave at the 1-second mark. It must be a multiple of the composer's channel count.
+
+> **Note**: `items` is owned by `allocator` and may be reallocated by `append`, `appendSlice` and `ensureUnusedCapacity`, so do not hold on to it across those calls. Like `std.ArrayList`, a `Composer` must not be copied and used through both copies.
+>
+> **Migration note (0.26.0)**: the `info` field was replaced by `items` / `capacity`, and `append_converted` was removed. Convert waves with `Wave(T).to_channels` before appending them.
 
 ______________________________________________________________________
 
@@ -75,6 +80,20 @@ defer composer.deinit();
 
 ______________________________________________________________________
 
+### `init_capacity`
+
+```zig
+pub fn init_capacity(
+    capacity: usize,
+    allocator: std.mem.Allocator,
+    options: InitOptions,
+) (InitErrors || std.mem.Allocator.Error)!Self
+```
+
+Creates an empty `Composer` with room for `capacity` entries pre-allocated.
+
+______________________________________________________________________
+
 ### `init_with`
 
 ```zig
@@ -82,10 +101,12 @@ pub fn init_with(
     info: []const WaveInfo,
     allocator: std.mem.Allocator,
     options: InitOptions,
-) std.mem.Allocator.Error!Self
+) (InitErrors || Wave(T).MixErrors || std.mem.Allocator.Error)!Self
 ```
 
 Creates a `Composer` pre-populated with the provided `WaveInfo` slice. The slice is copied internally.
+
+Every entry is validated: `error.MismatchedWaveProperties` if a wave's `sample_rate` or `channels` differs from `options`, and `error.UnalignedChannelOffset` if a `start_point` is not a multiple of `options.channels`.
 
 **Example**
 
@@ -95,7 +116,7 @@ const info: []const Composer(f64).WaveInfo = &.{
     .{ .wave = wave_b, .start_point = 44100 }, // wave_b starts after 1 second
 };
 
-const composer = try Composer(f64).init_with(info, allocator, .{
+var composer = try Composer(f64).init_with(info, allocator, .{
     .sample_rate = 44100,
     .channels = 1,
 });
@@ -109,10 +130,10 @@ ______________________________________________________________________
 ### `deinit`
 
 ```zig
-pub fn deinit(self: Self) void
+pub fn deinit(self: *Self) void
 ```
 
-Frees the memory allocated for the internal `info` slice. This does **not** free the individual `Wave` instances inside each `WaveInfo`—those must be freed separately.
+Frees the memory allocated for `items` and invalidates `self`. Because it takes `*Self`, the composer must be declared with `var`. This does **not** free the individual `Wave` instances inside each `WaveInfo`—those must be freed separately.
 
 ______________________________________________________________________
 
@@ -124,10 +145,12 @@ ______________________________________________________________________
 pub fn append(
     self: *Self,
     waveinfo: WaveInfo,
-) std.mem.Allocator.Error!void
+) (Wave(T).MixErrors || std.mem.Allocator.Error)!void
 ```
 
-Adds a single `WaveInfo` to the composer. Modifies the composer in-place by reallocating the internal slice.
+Adds a single `WaveInfo` to the composer in-place. The internal array grows with amortized O(1) cost, like `std.ArrayList`.
+
+Returns `error.MismatchedWaveProperties` if the wave's `sample_rate` or `channels` differs from the composer's, and `error.UnalignedChannelOffset` if `start_point` is not a multiple of the channel count.
 
 **Example**
 
@@ -147,10 +170,10 @@ ______________________________________________________________________
 pub fn appendSlice(
     self: *Self,
     append_list: []const WaveInfo,
-) std.mem.Allocator.Error!void
+) (Wave(T).MixErrors || std.mem.Allocator.Error)!void
 ```
 
-Adds multiple `WaveInfo` entries at once. Modifies the composer in-place.
+Adds multiple `WaveInfo` entries at once, in-place. Every entry is validated like `append` before anything is added.
 
 **Example**
 
@@ -164,6 +187,19 @@ try composer.appendSlice(extra);
 
 ______________________________________________________________________
 
+### `ensureUnusedCapacity`
+
+```zig
+pub fn ensureUnusedCapacity(
+    self: *Self,
+    additional_count: usize,
+) std.mem.Allocator.Error!void
+```
+
+Ensures room for at least `additional_count` more entries without reallocating.
+
+______________________________________________________________________
+
 ## Finalizing the composition
 
 ### `finalize`
@@ -172,18 +208,18 @@ ______________________________________________________________________
 pub fn finalize(
     self: Self,
     options: Wave(T).mixOptions,
-) std.mem.Allocator.Error!Wave(T)
+) (Wave(T).MixErrors || std.mem.Allocator.Error)!Wave(T)
 ```
 
-Mixes all waves in the composer into a single `Wave(T)` and returns it.
+Mixes all waves in the composer into a single `Wave(T)` and returns it. An empty composer yields an empty wave.
 
 The algorithm:
 
-1. Calculates the total length needed (furthest `start_point + wave.samples.len`).
-1. Validates sample index channel alignment for `start_point`.
-1. Automatically handles channel conversion (upmixing mono to stereo, or downmixing stereo to mono) when waves with different channel counts are added to the composer.
-1. Pads each wave with leading silence to match its `start_point` and trailing silence to reach the total length.
-1. Mixes all padded waves sample-by-sample using the provided `mixer` function (supporting optional `normalize` and `saturating_mixing_expression`).
+1. Validates every entry (`MismatchedWaveProperties`, `UnalignedChannelOffset`) and calculates the total length (furthest `start_point + wave.samples.len`; `error.Overflow` if it overflows `usize`).
+1. Allocates one silent destination buffer of that length.
+1. Mixes each wave directly into position, sample-by-sample, using `options.mixer`. No intermediate buffers are allocated.
+
+Waves are **not** converted between channel counts; convert them with `Wave(T).to_channels` before appending. The default mixer is a plain sum that never clamps; pass `.mixer = Wave(f64).saturating_mixing_expression` to clamp to `[-1.0, 1.0]`.
 
 The returned `Wave` must be freed by the caller with `deinit`.
 
@@ -214,6 +250,44 @@ try composer.append(.{ .wave = note_g, .start_point = 0 });
 
 const chord = try composer.finalize(.{});
 defer chord.deinit();
+```
+
+______________________________________________________________________
+
+## Streaming rendering
+
+### `render_stream`
+
+```zig
+pub fn render_stream(
+    self: Self,
+    options: StreamOptions,
+) (InitErrors || Wave(T).MixErrors || std.mem.Allocator.Error)!BlockIterator
+```
+
+Returns a `BlockIterator` that renders the composition in fixed-size blocks, keeping peak memory low for long compositions. It produces the same samples as `finalize` with the same mixer. The caller must call `deinit` on the iterator.
+
+**`StreamOptions`**
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `mixer` | `MixerFn` | `Wave(T).default_mixing_expression` | Mixer for overlapping samples |
+| `block_size` | `usize` | `0` | Block size in samples. `0` selects 4096 rounded up to a multiple of the channel count; an explicit value must be a multiple of the channel count |
+
+Returns the same validation errors as `finalize`, plus `UnalignedChannelOffset` for an unaligned explicit `block_size`.
+
+The iterator borrows the composer's entries: the composer and every wave in it must outlive the iterator, and `append`, `appendSlice` and `ensureUnusedCapacity` must not be called while it is in use.
+
+**Example**
+
+```zig
+var it = try composer.render_stream(.{});
+defer it.deinit();
+
+while (it.next()) |block| {
+    // `block` is a []const T valid until the next call to `next`
+    consume(block);
+}
 ```
 
 ______________________________________________________________________
