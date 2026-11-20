@@ -4,14 +4,14 @@ This page explains how to add lightmix as a dependency to your Zig project.
 
 ## Requirements
 
-- Zig **0.16.0** or later
+- Zig **0.17.1** or later
 
 ## 1. Fetch the dependency
 
 Run `zig fetch` to download lightmix and record its hash automatically:
 
 ```sh
-zig fetch --save https://github.com/haruki7049/lightmix/archive/refs/tags/0.26.0.tar.gz
+zig fetch --save https://github.com/haruki7049/lightmix/archive/refs/tags/0.27.0.tar.gz
 ```
 
 This updates your `build.zig.zon` with a `.lightmix` entry similar to:
@@ -22,7 +22,7 @@ This updates your `build.zig.zon` with a `.lightmix` entry similar to:
     .version = "0.1.0",
     .dependencies = .{
         .lightmix = .{
-            .url = "https://github.com/haruki7049/lightmix/archive/refs/tags/0.26.0.tar.gz",
+            .url = "https://github.com/haruki7049/lightmix/archive/refs/tags/0.27.0.tar.gz",
             .hash = "<hash recorded by zig fetch>",
         },
     },
@@ -69,7 +69,6 @@ pub fn build(b: *std.Build) void {
 ```zig
 const lightmix = @import("lightmix");
 const Wave = lightmix.Wave;
-const Composer = lightmix.Composer;
 ```
 
 ## Playback backends
@@ -87,5 +86,4 @@ On other targets, `play()` returns `error.UnsupportedPlatform`.
 ## Next steps
 
 - \[[Wave-API]\] — Create and manipulate waveforms
-- \[[Composer-API]\] — Sequence multiple waveforms in time
 - \[[Build-Helpers]\] — Generate WAV files at build time

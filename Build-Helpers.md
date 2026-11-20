@@ -47,7 +47,7 @@ pub fn gen(init: std.process.Init) !lightmix.Wave(T)
 |-------|------|---------|-------------|
 | `func_name` | `[]const u8` | `"gen"` | Name of the wave-generation function in the module |
 | `path` | `std.Build.InstallDir` | `.{ .custom = "share" }` | Install directory relative to the install prefix |
-| `optimize` | `std.builtin.OptimizeMode` | `.ReleaseFast` | Optimization mode for the wave generator executable |
+| `optimize` | `std.lang.Optimize` | `.fast` | Optimization mode for the wave generator executable |
 | `format` | `FormatOptions` | *(required)* | Output format (currently only `.wav`) |
 
 > **Note**: `addWave` automatically handles cross-compilation target resolution to ensure the generator executable runs on the host build machine. Generator executables are cached per build instance when the module, function name, and optimization mode match across multiple calls.
@@ -209,12 +209,14 @@ pub fn addPlay(
 
 Creates a build step that calls the wave-generation function and then plays the result through the system audio output with `Wave(T).play()` (see \[[Wave-API]\] for the playback backends). Returns a `*std.Build.Step.Run` that can be registered with `installPlay` or wired manually.
 
+> **Migration note (0.27.0)**: the `optimize` option is now `std.lang.Optimize`, and its tags were renamed: `.Debug` → `.debug`, `.ReleaseSafe` → `.safe`, `.ReleaseFast` → `.fast`, `.ReleaseSmall` → `.small`. The defaults are unchanged in meaning. Passing the result of `b.standardOptimizeOption(.{})` needs no change; only literal tags in your `build.zig` must be renamed.
+
 ### `PlayOptions`
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `exe_name` | `[]const u8` | `"play_wave"` | Name of the generated play executable |
-| `optimize` | `std.builtin.OptimizeMode` | `.Debug` | Optimization mode for the play executable |
+| `optimize` | `std.lang.Optimize` | `.debug` | Optimization mode for the play executable |
 
 ### Example
 
@@ -265,6 +267,5 @@ ______________________________________________________________________
 ## See also
 
 - \[[Wave-API]\] — Runtime wave creation and manipulation
-- \[[Composer-API]\] — Sequencing multiple waves
-- [build-time-generation example](https://github.com/haruki7049/lightmix/tree/main/examples/06-advanced/build-time-generation)
-- [build-time-play example](https://github.com/haruki7049/lightmix/tree/main/examples/06-advanced/build-time-play)
+- [build-time-generation example](https://github.com/haruki7049/lightmix/tree/main/examples/05-advanced/build-time-generation)
+- [build-time-play example](https://github.com/haruki7049/lightmix/tree/main/examples/05-advanced/build-time-play)

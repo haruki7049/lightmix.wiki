@@ -232,7 +232,7 @@ Both waves must have identical `sample_rate`, `channels`, and sample count—oth
 |-------|------|---------|-------------|
 | `mixer` | `MixerFn` (`*const fn (T, T) T`) | `default_mixing_expression` | Function applied to each sample pair |
 
-`MixerFn` is a function pointer type, so one mixer value can be shared between `Wave(T).mix`, `Composer(T).finalize` and `Composer(T).render_stream`.
+`MixerFn` is a function pointer type, so one mixer value can be shared wherever a mixer is needed.
 
 Built-in mixers:
 
@@ -497,5 +497,4 @@ ______________________________________________________________________
 
 ## See also
 
-- \[[Composer-API]\] — Sequence multiple `Wave` instances in time
 - \[[Build-Helpers]\] — Generate WAV files during `zig build`
